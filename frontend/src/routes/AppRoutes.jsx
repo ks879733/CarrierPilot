@@ -8,6 +8,9 @@ import Profile from '../pages/Profile.jsx'
 import ResumeManagement from '../pages/resume/ResumeManagement.jsx'
 import ResumeAnalyzer from '../pages/resume/ResumeAnalyzer.jsx'
 import Interview from '../pages/interview/Interview.jsx'
+import InterviewHistory from '../pages/interview/InterviewHistory.jsx'
+import JobFinder from '../pages/jobs/JobFinder.jsx'
+import SavedJobs from '../pages/jobs/SavedJobs.jsx'
 import GuestRoute from './GuestRoute.jsx'
 import ProtectedRoute from './ProtectedRoute.jsx'
 
@@ -26,6 +29,9 @@ export default function AppRoutes() {
           <Route path="/resumes" element={<ResumeManagement />} />
           <Route path="/analyzer" element={<ResumeAnalyzer />} />
           <Route path="/interview" element={<Interview />} />
+          <Route path="/dashboard/interview-history" element={<InterviewHistory />} />
+          <Route path="/dashboard/jobs" element={<JobFinder />} />
+          <Route path="/dashboard/saved-jobs" element={<SavedJobs />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

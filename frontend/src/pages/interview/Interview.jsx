@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronRight,
   CircleHelp,
   ClipboardCheck,
@@ -26,7 +27,70 @@ const list = (value) =>
     ? value.filter((entry) => typeof entry === "string" && entry.trim())
     : [];
 
-function InterviewReport({ report, onStartAgain }) {
+function CustomSelect({ id, value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const closeOnOutsideClick = (event) => {
+      if (!containerRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  const selected = options.find((option) => option.value === value);
+
+  return (
+    <div className="custom-select" ref={containerRef}>
+      <button
+        id={id}
+        type="button"
+        className="custom-select-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span>{selected?.label || ""}</span>
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="custom-select-menu" role="listbox" aria-labelledby={id}>
+          {options.map((option) => (
+            <button
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              className={`custom-select-option ${
+                option.value === value ? "is-selected" : ""
+              }`}
+              key={option.value}
+              onClick={() => {
+                onChange(option.value);
+                setOpen(false);
+              }}
+            >
+              <span>{option.label}</span>
+              {option.value === value && <Check size={14} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function InterviewReport({ report, onStartAgain }) {
   const score =
     typeof report?.overallScore === "number" &&
     Number.isFinite(report.overallScore)
@@ -472,34 +536,36 @@ export default function Interview() {
               <label htmlFor="interview-type">Interview type</label>
               <div className="setup-select-wrap">
                 <MessageSquareText size={15} />
-                <select
+                <CustomSelect
                   id="interview-type"
                   value={form.interviewType}
-                  onChange={(event) =>
-                    setForm({ ...form, interviewType: event.target.value })
+                  options={[
+                    { value: "technical", label: "Technical" },
+                    { value: "hr", label: "HR" },
+                    { value: "project", label: "Project" },
+                  ]}
+                  onChange={(interviewType) =>
+                    setForm({ ...form, interviewType })
                   }
-                >
-                  <option value="technical">Technical</option>
-                  <option value="hr">HR</option>
-                  <option value="project">Project</option>
-                </select>
+                />
               </div>
             </div>
             <div className="form-field">
               <label htmlFor="interview-difficulty">Difficulty</label>
               <div className="setup-select-wrap">
                 <Target size={15} />
-                <select
+                <CustomSelect
                   id="interview-difficulty"
                   value={form.difficulty}
-                  onChange={(event) =>
-                    setForm({ ...form, difficulty: event.target.value })
+                  options={[
+                    { value: "easy", label: "Easy" },
+                    { value: "medium", label: "Medium" },
+                    { value: "hard", label: "Hard" },
+                  ]}
+                  onChange={(difficulty) =>
+                    setForm({ ...form, difficulty })
                   }
-                >
-                  <option value="easy">Easy</option>
-                  <option value="medium">Medium</option>
-                  <option value="hard">Hard</option>
-                </select>
+                />
               </div>
             </div>
             <div className="form-field interview-wide">

@@ -290,4 +290,101 @@ router.post("/:interviewId/answer", authMiddleware, async (req, res) => {
 });
 
 
+router.get("/history", authMiddleware, async(req, res) => {
+    try {
+        const interviews = await Interview.find({
+            user: req.user._id
+        }).populate("resume", "fileName").sort({ createdAt: -1 })
+
+        return res.status(200).json({
+            success: true,
+            totalInterviews: interviews.length,
+            interviews
+        });
+    } catch (error) {
+        console.error("Get interview hostory error", error)
+
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch interview history'
+        })
+    }
+});
+
+//Getting single interview details
+
+router.get("/:interviewId", authMiddleware, async(req, res) => {
+    try {
+        const { interviewId } = req.params
+        if(!mongoose.Types.ObjectId.isValid(interviewId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid interview ID"
+            });
+        }
+
+        const interview = await Interview.findOne({
+            _id: interviewId,
+            user: req.user._id
+        }).populate("resume", "fileName fileUrl");
+
+        if(!interview) {
+            return res.status(404).json({
+                success: false,
+                message: "Interview not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            interview
+        })
+
+
+    } catch (error) {
+        console.error("Get single interview details error", error)
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch interview details"
+        });
+    }
+});
+
+//interview delete route
+
+router.delete("/:interviewId", authMiddleware, async(req, res) => {
+    try {
+        const  { interviewId } =req.params
+        if(!mongoose.Types.ObjectId.isValid(interviewId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid inerview ID"
+            })
+        }
+
+        const interview = await Interview.findOneAndDelete({
+            _id: interviewId,
+            user: req.user._id
+        });
+
+        if(!interview) {
+            return res.status(404).json({
+                success: false,
+                message: "Interview not found"
+            })
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Interview deleted successfully"
+        })
+    } catch (error) {
+        console.error("Delete interview error", error)
+        return res.status(500).json({
+            success: false,
+            message: "Failed to delete interview"
+        })
+    }
+})
+
 export default router

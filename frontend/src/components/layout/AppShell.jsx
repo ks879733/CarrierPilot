@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, FileSearch, FileText, LayoutDashboard, LogOut, Menu, MessageSquareText, UserRound, X } from 'lucide-react'
+import { ArrowUpRight, Bookmark, BriefcaseBusiness, FileSearch, FileText, History, LayoutDashboard, LogOut, Menu, MessageSquareText, UserRound, X } from 'lucide-react'
 import BrandMark from './BrandMark.jsx'
 import { useAuth } from '../../context/useAuth.js'
 import { useToast } from '../../context/useToast.js'
@@ -10,6 +10,9 @@ const navigation = [
   { label: 'My resumes', to: '/resumes', icon: FileText },
   { label: 'Resume analyzer', to: '/analyzer', icon: FileSearch },
   { label: 'Interview practice', to: '/interview', icon: MessageSquareText },
+  { label: 'Job Finder', to: '/dashboard/jobs', icon: BriefcaseBusiness },
+  { label: 'Interview history', to: '/dashboard/interview-history', icon: History },
+  { label: 'Saved Jobs', to: '/dashboard/saved-jobs', icon: Bookmark },
   { label: 'Profile', to: '/profile', icon: UserRound },
 ]
 

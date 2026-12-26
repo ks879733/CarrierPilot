@@ -49,7 +49,7 @@ const userSchema = new mongoose.Schema(
     },
     refreshTokenHash: {
       type: String,
-      required: true
+      default: null
     },
 
     isActive: {

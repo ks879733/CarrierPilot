@@ -12,7 +12,7 @@ const faqs = [
   ['What is CareerPilot AI?', 'CareerPilot AI is a career assistant that helps you review your resume and practice for interviews with AI powered guidance.'],
   ['Can I use it without uploading a resume?', 'You can create an account without a resume. Resume analysis and interview setup use a resume you upload first.'],
   ['Is the feedback a guarantee of a job?', 'No. The feedback is designed to help you prepare and reflect. Hiring decisions depend on many factors beyond any tool.'],
-  ['Are all the career agents available now?', 'Resume analysis and interview practice are the active tools. Job discovery, email outreach, and career guidance are planned for a later release.'],
+  ['Are all the career agents available now?', 'Resume analysis, interview practice, and Job Finder are available. Email outreach and career guidance are planned for a later release.'],
 ]
 
 function MiniWorkspace() {
