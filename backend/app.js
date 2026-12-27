@@ -9,6 +9,10 @@ import interviewRoutes from "./routes/interview.routes.js"
 import jobRoutes from "./routes/jobs.routes.js"
 const app = express()
 
+app.get("/health", (req, res) => {
+    res.status(200).json({ status: "ok" })
+})
+
 app.use(cookieParser())
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }));

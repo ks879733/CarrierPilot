@@ -3,7 +3,7 @@ import app from "./app.js";
 import connectDB from "./config/db.js";
 // doten.config()
 
-const port = process.env.PORT
+const port = process.env.PORT || 7000
 
 const startServer = () => {
   try {
