@@ -3,7 +3,7 @@ import Job from '../model/job.model.js'
 const YOUTH4WORK_API =
     "https://mcp.youth4work.com/api/v1/public/tools/search_jobs";
 
-export const syncJobs = async ({ query, type, page = 2 }) => {
+export const syncJobs = async ({ query, type, page = 1 }) => {
     try {
         // 1. Fetch jobs from Youth4work
         const response = await fetch(YOUTH4WORK_API, {
@@ -112,7 +112,9 @@ export const syncMultipleJobs = async () => {
         { query: "Python", type: "internship" },
         { query: "software engineer", type: "full-time" },
         { query: "frontend developer", type: "full-time" },
-        { query: "backend developer", type: "full-time" }
+        { query: "backend developer", type: "full-time" },
+        { query: "AIML engineer", type: "full-time" },
+        { query: "Data Analytic AI", type: "internship" },
     ];
 
     const MAX_PAGES_PER_QUERY = 10;
