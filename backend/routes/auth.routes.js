@@ -175,8 +175,9 @@ router.post("/login", loginLimiter, validate(loginSchema), async (req, res) => {
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax"
-    };
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      path: "/"
+};
 
     // Access token cookie
     res.cookie("accessToken", accessToken, {
@@ -267,8 +268,9 @@ router.post("/refresh", async(req, res) => {
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax"
-    }
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      path: "/"
+    };
 
     res.cookie("accessToken", newAccessToken, {
       ...cookieOptions,
@@ -309,9 +311,9 @@ router.post("/logout", authMiddleware, async(req, res) => {
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       path: "/"
-    }
+};
 
     res.clearCookie("accessToken", cookieOptions);
     res.clearCookie("refreshToken", cookieOptions);

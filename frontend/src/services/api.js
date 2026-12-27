@@ -1,7 +1,13 @@
 import axios from 'axios'
 
+const baseURL = import.meta.env.VITE_API_URL || (
+  import.meta.env.DEV
+    ? 'http://localhost:7000/api/v1'
+    : 'https://carrierpilot-uszg.onrender.com/api/v1'
+)
+
 const api = axios.create({
-  baseURL: "http://localhost:7000/api/v1",
+  baseURL,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
