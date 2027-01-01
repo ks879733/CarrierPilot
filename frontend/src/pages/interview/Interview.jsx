@@ -21,6 +21,8 @@ import {
   submitInterviewAnswer,
 } from "../../services/interview.api.js";
 import { useToast } from "../../context/useToast.js";
+import { useQueryClient } from "@tanstack/react-query";
+import { careerKeys } from "../../hooks/useCareerQueries.js";
 
 const list = (value) =>
   Array.isArray(value)
@@ -161,6 +163,7 @@ export function InterviewReport({ report, onStartAgain }) {
 }
 
 export default function Interview() {
+  const queryClient = useQueryClient();
   const [resumes, setResumes] = useState([]);
   const [loadingResumes, setLoadingResumes] = useState(true);
   const [resumeError, setResumeError] = useState("");
@@ -212,6 +215,7 @@ export default function Interview() {
         ...form,
         totalQuestions: Number(form.totalQuestions),
       });
+      queryClient.invalidateQueries({ queryKey: careerKeys.interviews });
       setSession({
         id: response.interviewId,
         question: response.question,
@@ -247,6 +251,7 @@ export default function Interview() {
       setAnswer("");
       if (response.finalReport) {
         setReport(response.finalReport);
+        queryClient.invalidateQueries({ queryKey: careerKeys.interviews });
         setNextQuestion(null);
       } else if (response.nextQuestion) {
         setNextQuestion({

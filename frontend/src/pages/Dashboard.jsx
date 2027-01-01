@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -14,7 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { getMyResumes } from "../services/resume.api.js";
+import { useResumesQuery } from "../hooks/useCareerQueries.js";
 import { useAuth } from "../context/useAuth.js";
 
 const dayPart = () => {
@@ -38,31 +37,10 @@ const dateLabel = (date) => {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const [resumes, setResumes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [resumeError, setResumeError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    getMyResumes()
-      .then((response) => {
-        if (active)
-          setResumes(Array.isArray(response.resume) ? response.resume : []);
-      })
-      .catch((error) => {
-        if (active)
-          setResumeError(
-            error.response?.data?.message ||
-              "Resume information could not be loaded.",
-          );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const resumesQuery = useResumesQuery();
+  const resumes = resumesQuery.data || [];
+  const loading = resumesQuery.isPending;
+  const resumeError = resumesQuery.error?.response?.data?.message || (resumesQuery.isError ? "Resume information could not be loaded." : "");
 
   const firstName = user?.fullName?.trim().split(/\s+/)[0] || "there";
   const latestResume = resumes[0];

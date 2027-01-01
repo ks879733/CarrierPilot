@@ -4,9 +4,13 @@ import { Link } from 'react-router-dom'
 import { updateUserProfile } from '../services/user.api.js'
 import { useAuth } from '../context/useAuth.js'
 import { useToast } from '../context/useToast.js'
+import { useQueryClient } from '@tanstack/react-query'
+import { careerKeys, useProfileQuery } from '../hooks/useCareerQueries.js'
 
 export default function Profile() {
   const { user, updateUser } = useAuth()
+  useProfileQuery()
+  const queryClient = useQueryClient()
   const toast = useToast()
   const [form, setForm] = useState({ fullName: user?.fullName || '', phone: user?.phone || '', bio: user?.profile?.bio || '', location: user?.profile?.location || '' })
   const [loading, setLoading] = useState(false)
@@ -30,6 +34,7 @@ export default function Profile() {
     try {
       const response = await updateUserProfile(payload)
       updateUser(response.user)
+      queryClient.setQueryData(careerKeys.profile, response.user)
       setSaved(true)
       toast('Your profile has been updated.')
     } catch (requestError) {

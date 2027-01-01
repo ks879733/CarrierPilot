@@ -7,7 +7,8 @@ import Resume from "../model/resume.model.js";
 import Job from "../model/job.model.js";
 import { matchJobsWithResume } from "../services/jobMatching.service.js";
 import SavedJob from "../model/savedJob.model.js";
-
+import buildResumeContext from "../agents/job_finder/resumeContextBuilder.js"
+import jobFinderGraph from "../agents/job_finder/jobFinder.graph.js";
 const router = express.Router()
 router.post("/sync", authMiddleware, async(req, res) => {
   try {
@@ -98,6 +99,80 @@ router.get("/recommendations/:resumeId", authMiddleware, async(req, res) => {
         message: "Failed to generate job recommendations"
     });
   }
+});
+
+router.post("/assistant/search", authMiddleware, async (req, res) => {
+    try {
+        const { resumeId, preferences = {} } = req.body;
+
+        if (!resumeId) {
+            return res.status(400).json({
+                success: false,
+                message: "Resume ID is required"
+            });
+        }
+
+        // Fetch user's resume
+        const resume = await Resume.findOne({
+            _id: resumeId,
+            user: req.user.id
+        });
+
+        if (!resume) {
+            return res.status(404).json({
+                success: false,
+                message: "Resume not found"
+            });
+        }
+
+        if (!resume.structuredData) {
+            return res.status(400).json({
+                success: false,
+                message: "Resume structured data not available"
+            });
+        }
+
+        // Build compact resume context
+        const resumeContext = buildResumeContext(
+            resume.structuredData
+        );
+
+        // Execute Job Finding Agent
+        const result = await jobFinderGraph.invoke({
+            userId: req.user.id,
+            resumeId: resume._id.toString(),
+            structuredData: resume.structuredData,
+            resumeContext,
+            searchPreferences: preferences,
+            searchQueries: [],
+            toolResults: [],
+            jobs: [],
+            companyInformation: [],
+            hrContacts: [],
+            status: "processing",
+            error: null
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Job recommendations generated successfully",
+            data: {
+                resumeId: resume._id,
+                searchQueries: result.searchQueries,
+                totalJobs: result.jobs.length,
+                jobs: result.jobs
+            }
+        });
+
+    } catch (error) {
+        console.error("Assistant Job Finder Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to find jobs using assistant",
+            error: error.message
+        });
+    }
 });
 
 router.get("/:jobId", authMiddleware, async(req, res) => {

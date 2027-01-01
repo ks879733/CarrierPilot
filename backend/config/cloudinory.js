@@ -6,11 +6,7 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
   
 });
-console.log({
-    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
-    apiKey: process.env.CLOUDINARY_API_KEY ? "Loaded" : "Missing",
-    apiSecret: process.env.CLOUDINARY_API_SECRET ? "Loaded" : "Missing"
-});
+
 cloudinary.api.ping()
     .then(result => {
         console.log("Cloudinary Connection:", result);

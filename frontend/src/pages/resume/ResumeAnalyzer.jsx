@@ -16,8 +16,10 @@ import {
   XCircle,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { analyzeResume, getMyResumes } from "../../services/resume.api.js";
+import { analyzeResume } from "../../services/resume.api.js";
 import { useToast } from "../../context/useToast.js";
+import { useQueryClient } from "@tanstack/react-query";
+import { careerKeys, useResumesQuery } from "../../hooks/useCareerQueries.js";
 
 const evaluations = [
   ["Skills", "skillsEvaluation", 25],
@@ -26,6 +28,7 @@ const evaluations = [
   ["Education", "educationEvaluation", 10],
   ["Presentation", "presentationEvaluation", 15],
 ];
+const EMPTY_RESUMES = [];
 const arrayValue = (value) =>
   Array.isArray(value)
     ? value.filter((item) => typeof item === "string" && item.trim())
@@ -51,74 +54,54 @@ function FeedbackList({ title, items, tone = "neutral", emptyText }) {
 
 export default function ResumeAnalyzer() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [resumes, setResumes] = useState([]);
+  const resumesQuery = useResumesQuery();
+  const queryClient = useQueryClient();
+  const resumes = resumesQuery.data || EMPTY_RESUMES;
   const [selectedId, setSelectedId] = useState(
     searchParams.get("resumeId") || "",
   );
-  const [analysis, setAnalysis] = useState(null);
-  const [loadingResumes, setLoadingResumes] = useState(true);
+  const [analysisOverride, setAnalysisOverride] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [pageError, setPageError] = useState("");
+  const [processingStep, setProcessingStep] = useState(0);
   const [analysisError, setAnalysisError] = useState("");
   const toast = useToast();
 
   useEffect(() => {
-    let active = true;
-    getMyResumes()
-      .then((response) => {
-        if (!active) return;
-        const list = Array.isArray(response.resume) ? response.resume : [];
-        setResumes(list);
-        const requestedId = searchParams.get("resumeId");
-        const selected =
-          list.find((resume) => resume._id === requestedId) || list[0];
-        if (selected) {
-          setSelectedId(selected._id);
-          setAnalysis(selected.analysis || null);
-          if (requestedId !== selected._id)
-            setSearchParams({ resumeId: selected._id }, { replace: true });
-        }
-      })
-      .catch((error) => {
-        if (active)
-          setPageError(
-            error.response?.data?.message ||
-              "Your resumes could not be loaded.",
-          );
-      })
-      .finally(() => {
-        if (active) setLoadingResumes(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [searchParams, setSearchParams]);
+    if (!analyzing) return undefined;
+    const timer = window.setInterval(() => setProcessingStep((step) => (step + 1) % 6), 2400);
+    return () => window.clearInterval(timer);
+  }, [analyzing]);
 
+  const loadingResumes = resumesQuery.isPending;
+  const pageError = resumesQuery.isError ? resumesQuery.error?.response?.data?.message || "Your resumes could not be loaded." : "";
   const selectedResume = useMemo(
-    () => resumes.find((resume) => resume._id === selectedId),
+    () => resumes.find((resume) => resume._id === selectedId) || resumes[0],
     [resumes, selectedId],
   );
+  const activeResumeId = selectedResume?._id || selectedId;
+  const analysis = analysisOverride || selectedResume?.analysis || null;
   const selectResume = (id) => {
     setSelectedId(id);
-    setAnalysis(resumes.find((resume) => resume._id === id)?.analysis || null);
+    setAnalysisOverride(resumes.find((resume) => resume._id === id)?.analysis || null);
     setAnalysisError("");
     if (id) setSearchParams({ resumeId: id });
   };
 
   const runAnalysis = async (regenerate = false) => {
-    if (!selectedId) return;
+    if (!activeResumeId) return;
     setAnalyzing(true);
     setAnalysisError("");
     try {
-      const response = await analyzeResume(selectedId, regenerate);
-      setAnalysis(response.analysis);
-      setResumes((current) =>
-        current.map((resume) =>
-          resume._id === selectedId
+      const response = await analyzeResume(activeResumeId, regenerate);
+      setAnalysisOverride(response.analysis);
+      queryClient.setQueryData(careerKeys.resumes, (current) => ({
+        ...current,
+        resume: (current?.resume || []).map((resume) =>
+          resume._id === activeResumeId
             ? { ...resume, analysis: response.analysis }
             : resume,
         ),
-      );
+      }));
       toast(
         response.cached
           ? "Your saved analysis is ready."
@@ -175,11 +158,11 @@ export default function ResumeAnalyzer() {
               <FileText size={16} />
               <select
                 aria-label="Select a resume"
-                value={selectedId}
+                value={activeResumeId}
                 onChange={(event) => selectResume(event.target.value)}
               >
                 {resumes.map((resume) => (
-                  <option key={resume._id} value={resume._id}>
+                <option key={resume._id} value={resume._id}>
                     {resume.fileName || "Resume"}
                   </option>
                 ))}
@@ -189,7 +172,7 @@ export default function ResumeAnalyzer() {
             <button
               className="button button-primary analyze-button"
               onClick={() => runAnalysis(false)}
-              disabled={analyzing || !selectedId}
+              disabled={analyzing || !activeResumeId}
             >
               {analyzing ? (
                 <>
@@ -236,11 +219,15 @@ export default function ResumeAnalyzer() {
             <Sparkles size={21} />
           </div>
           <div>
-            <strong>Giving your resume a thoughtful review</strong>
-            <p>
-              Looking at skills, experience, projects, education, and
-              presentation…
-            </p>
+            <strong>Your agent is working</strong>
+            <p className="processing-stage" aria-live="polite">{[
+              "Reading your resume…",
+              "Extracting professional information…",
+              "Evaluating technical skills…",
+              "Reviewing projects and experience…",
+              "Identifying strengths and weaknesses…",
+              "Preparing your analysis…",
+            ][processingStep]}</p>
           </div>
           <LoaderCircle size={18} className="spin-icon" />
         </section>

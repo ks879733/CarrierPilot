@@ -3,12 +3,15 @@ import { AlertCircle, ArrowRight, Check, CloudUpload, FileText, FileUp, LoaderCi
 import { Link } from 'react-router-dom'
 import { deleteResume, getMyResumes, uploadResume } from '../../services/resume.api.js'
 import { useToast } from '../../context/useToast.js'
+import { useQueryClient } from '@tanstack/react-query'
+import { careerKeys } from '../../hooks/useCareerQueries.js'
 
 const MAX_BYTES = 5 * 1024 * 1024
 const formatBytes = (bytes = 0) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 const formatDate = (value) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Date unavailable'
 
 export default function ResumeManagement() {
+  const queryClient = useQueryClient()
   const [resumes, setResumes] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -64,6 +67,7 @@ export default function ResumeManagement() {
         if (event.total) setProgress(Math.min(98, Math.round(event.loaded / event.total * 100)))
       })
       if (response.resume) setResumes((current) => [response.resume, ...current])
+      queryClient.invalidateQueries({ queryKey: careerKeys.resumes })
       setProgress(100)
       toast(response.message || 'Resume uploaded successfully.')
     } catch (error) {
@@ -82,6 +86,8 @@ export default function ResumeManagement() {
     try {
       const response = await deleteResume(deleting._id)
       setResumes((current) => current.filter((resume) => resume._id !== deleting._id))
+      queryClient.invalidateQueries({ queryKey: careerKeys.resumes })
+      queryClient.removeQueries({ queryKey: ['assistant-jobs', deleting._id] })
       toast(response.message || 'Resume deleted.')
       setDeleting(null)
     } catch (error) {

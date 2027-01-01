@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { ArrowRight, CalendarDays, CircleAlert, FileText, History, MessageSquareText, RotateCcw, Trash2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { deleteInterview, getInterviewDetails, getInterviewHistory } from '../../services/interview.api.js'
+import { deleteInterview, getInterviewDetails } from '../../services/interview.api.js'
 import { useToast } from '../../context/useToast.js'
 import InterviewHistoryDetails from '../../components/interview/InterviewHistoryDetails.jsx'
+import { useQueryClient } from '@tanstack/react-query'
+import { careerKeys, useInterviewHistoryQuery } from '../../hooks/useCareerQueries.js'
 
 const dateLabel = (value) => {
   if (!value) return 'Date unavailable'
@@ -12,13 +14,16 @@ const dateLabel = (value) => {
 }
 const label = (value) => value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : 'Not provided'
 const errorMessage = (error, fallback) => error.response?.data?.message || (error.response ? `${fallback} (HTTP ${error.response.status})` : `${fallback} Check your connection and try again.`)
+const EMPTY_INTERVIEWS = []
 
 export default function InterviewHistory() {
   const toast = useToast()
   const navigate = useNavigate()
-  const [interviews, setInterviews] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
+  const historyQuery = useInterviewHistoryQuery()
+  const queryClient = useQueryClient()
+  const interviews = historyQuery.data || EMPTY_INTERVIEWS
+  const loading = historyQuery.isPending
+  const loadError = historyQuery.isError ? errorMessage(historyQuery.error, 'Interview history could not be loaded.') : ''
   const [selected, setSelected] = useState(null)
   const [details, setDetails] = useState(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
@@ -26,30 +31,7 @@ export default function InterviewHistory() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
 
-  const loadHistory = useCallback(async () => {
-    setLoading(true)
-    setLoadError('')
-    try {
-      const response = await getInterviewHistory()
-      setInterviews(Array.isArray(response.interviews) ? response.interviews : [])
-    } catch (error) {
-      setLoadError(errorMessage(error, 'Interview history could not be loaded.'))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    let active = true
-    getInterviewHistory().then((response) => {
-      if (active) setInterviews(Array.isArray(response.interviews) ? response.interviews : [])
-    }).catch((error) => {
-      if (active) setLoadError(errorMessage(error, 'Interview history could not be loaded.'))
-    }).finally(() => {
-      if (active) setLoading(false)
-    })
-    return () => { active = false }
-  }, [])
+  const loadHistory = () => historyQuery.refetch()
 
   const completedCount = useMemo(() => interviews.filter((interview) => interview.status === 'completed').length, [interviews])
 
@@ -80,7 +62,7 @@ export default function InterviewHistory() {
     setDeleteBusy(true)
     try {
       const response = await deleteInterview(deleteTarget._id)
-      setInterviews((current) => current.filter((interview) => interview._id !== deleteTarget._id))
+      queryClient.setQueryData(careerKeys.interviews, (current) => current?.filter((interview) => interview._id !== deleteTarget._id) || [])
       if (selected?._id === deleteTarget._id) closeDetails()
       toast(response.message || 'Interview history deleted.')
       setDeleteTarget(null)

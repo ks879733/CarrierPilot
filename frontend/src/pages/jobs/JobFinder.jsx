@@ -8,6 +8,8 @@ import JobCard from '../../components/jobs/JobCard.jsx'
 import JobDetailsModal from '../../components/jobs/JobDetailsModal.jsx'
 import JobFilters from '../../components/jobs/JobFilters.jsx'
 import ResponsiveSelect from '../../components/jobs/ResponsiveSelect.jsx'
+import { useQueryClient } from '@tanstack/react-query'
+import { careerKeys } from '../../hooks/useCareerQueries.js'
 
 const messageFor = (error, fallback) => error.response?.data?.message || (error.response ? `${fallback} (HTTP ${error.response.status})` : `${fallback} Check that the backend is running and try again.`)
 const syncFailure = (response) => {
@@ -18,6 +20,7 @@ const syncFailure = (response) => {
 }
 
 export default function JobFinder() {
+  const queryClient = useQueryClient()
   const toast = useToast()
   const [resumes, setResumes] = useState([])
   const [resumeLoading, setResumeLoading] = useState(true)
@@ -71,19 +74,12 @@ export default function JobFinder() {
 
   const findJobs = useCallback(async (id = resumeId) => {
     if (!id) return
-    let stage = 'sync'
     setHasSearched(true)
     setFindLoading(true)
-    setSearchStage('sync')
+    setSearchStage('recommendations')
     setRecommendationError('')
     try {
-      const syncResponse = await syncMultipleJobs()
-      const syncError = syncFailure(syncResponse)
-      if (syncError) throw new Error(syncError)
-
-      stage = 'recommendations'
-      setSearchStage('recommendations')
-      const response = await getJobRecommendations(id)
+      const response = await queryClient.fetchQuery({ queryKey: careerKeys.recommendations(id), queryFn: () => getJobRecommendations(id), staleTime: 5 * 60_000 })
       const data = response.data || {}
       setRecommendations(Array.isArray(data.recommendations) ? data.recommendations : [])
       setResumeSkills(Array.isArray(data.resumeSkills) ? data.resumeSkills : [])
@@ -93,15 +89,14 @@ export default function JobFinder() {
       setRecommendations([])
       setResumeSkills([])
       setRecommendationTotal(0)
-      const fallback = stage === 'sync' ? 'Job listings could not be synchronized.' : 'Job recommendations could not be loaded.'
-      const message = messageFor(error, fallback)
+      const message = messageFor(error, 'Job recommendations could not be loaded.')
       setRecommendationError(message)
       toast(message, 'error')
     } finally {
       setFindLoading(false)
       setSearchStage('')
     }
-  }, [resumeId, toast])
+  }, [queryClient, resumeId, toast])
 
   const refreshJobs = async () => {
     setSyncLoading(true)
@@ -111,7 +106,10 @@ export default function JobFinder() {
       const syncError = syncFailure(response)
       if (syncError) throw new Error(syncError)
       toast(`Job listings refreshed: ${summary.totalFetched || 0} fetched, ${summary.totalInserted || 0} new.`)
-      if (resumeId) await findJobs(resumeId)
+      if (resumeId) {
+        await queryClient.invalidateQueries({ queryKey: careerKeys.recommendations(resumeId) })
+        await findJobs(resumeId)
+      }
     } catch (error) {
       toast(error.response?.data?.message || error.message || 'Job listings could not be refreshed.', 'error')
     } finally {
@@ -151,10 +149,12 @@ export default function JobFinder() {
       if (currentlySaved) {
         const response = await removeSavedJob(id)
         setSavedJobs((current) => ({ ...current, [id]: false }))
+        queryClient.invalidateQueries({ queryKey: ['saved-jobs'] })
         toast(response.message || 'Saved job removed.')
       } else {
         const response = await saveJob(id)
         setSavedJobs((current) => ({ ...current, [id]: true }))
+        queryClient.invalidateQueries({ queryKey: ['saved-jobs'] })
         toast(response.message || 'Job saved.')
       }
     } catch (error) {
